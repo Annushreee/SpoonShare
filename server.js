@@ -2,12 +2,17 @@ const express = require('express');
 const cors = require('cors');
 require('dotenv').config();
 const pool = require('./config/db');
+const authRoutes = require('./routes/authRoutes');
+const authMiddleware = require("./middleware/authMiddleware");
+const recipeRoutes = require("./routes/recipeRoutes");
 
 const app = express();
 
 //middleware
 app.use(cors());
 app.use(express.json());
+app.use("/api/auth", authRoutes);
+app.use("/api/recipes", recipeRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({
@@ -34,6 +39,13 @@ app.get("/api/test-db", async(req, res)=>{
         });
         console.log(error);
     }
+});
+app.get("/api/protected", authMiddleware, (req, res) => {
+    res.status(200).json({
+        success: true,
+        message: "You accessed a protected route!",
+        user: req.user
+    });
 });
 
 
