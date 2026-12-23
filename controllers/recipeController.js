@@ -77,19 +77,66 @@ const createRecipe = async (req, res) => {
 
 const getAllRecipes = async (req, res) => {
     try {
-        const result = await pool.query(
-            `SELECT 
+        const {
+            search,
+            category,
+            cuisine,
+            difficulty,
+            page = 1,
+            limit = 10
+        } = req.query;
+
+        const offset = (Number(page) - 1) * Number(limit);
+
+        let query = `
+            SELECT
                 recipes.*,
                 users.username,
                 users.profile_image
-             FROM recipes
-             JOIN users ON recipes.user_id = users.id
-             WHERE recipes.is_published = TRUE
-             ORDER BY recipes.created_at DESC`
-        );
+            FROM recipes
+            JOIN users ON recipes.user_id = users.id
+            WHERE recipes.is_published = TRUE
+        `;
+
+        const values = [];
+        let index = 1;
+
+        if (search) {
+            query += ` AND recipes.title ILIKE $${index}`;
+            values.push(`%${search}%`);
+            index++;
+        }
+
+        if (category) {
+            query += ` AND recipes.category = $${index}`;
+            values.push(category);
+            index++;
+        }
+
+        if (cuisine) {
+            query += ` AND recipes.cuisine = $${index}`;
+            values.push(cuisine);
+            index++;
+        }
+
+        if (difficulty) {
+            query += ` AND recipes.difficulty = $${index}`;
+            values.push(difficulty);
+            index++;
+        }
+
+        query += ` ORDER BY recipes.created_at DESC`;
+
+        query += ` LIMIT $${index} OFFSET $${index + 1}`;
+
+        values.push(Number(limit), offset);
+
+        const result = await pool.query(query, values);
 
         res.status(200).json({
             success: true,
+            page: Number(page),
+            limit: Number(limit),
             count: result.rows.length,
             recipes: result.rows
         });

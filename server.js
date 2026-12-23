@@ -5,20 +5,31 @@ const pool = require('./config/db');
 const authRoutes = require('./routes/authRoutes');
 const authMiddleware = require("./middleware/authMiddleware");
 const recipeRoutes = require("./routes/recipeRoutes");
-
+const favoriteRoutes = require("./routes/favoriteRoutes");
+const reviewRoutes = require("./routes/reviewRoutes");
+const profileRoutes = require("./routes/profileRoutes");
+const followRoutes = require("./routes/followRoutes");
+const feedRoutes = require("./routes/feedRoutes");
+const uploadRoutes = require("./routes/uploadRoutes");
 const app = express();
 
 //middleware
 app.use(cors());
 app.use(express.json());
 app.use("/api/auth", authRoutes);
-app.use("/api/recipes", recipeRoutes);
+app.use("/api/recipes", recipeRoutes); 
+app.use("/api/favorites", favoriteRoutes);
+app.use("/api", reviewRoutes);
+app.use("/api/users", profileRoutes);
+app.use("/api/follow", followRoutes);
+app.use("/api/feed", feedRoutes);
+app.use("/api/upload", uploadRoutes);   
 
 app.get("/", (req, res) => {
     res.status(200).json({
         success: true,
         message: "Welcome to SpoonShare API"
-    });
+    });s
 });
 
 app.get("/api/test-db", async(req, res)=>{
