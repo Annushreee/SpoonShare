@@ -62,6 +62,19 @@ const getRecipeReviews = async (req, res) => {
     try {
         const { recipe_id } = req.params;
 
+        // Reviews of a hidden recipe are hidden too
+        const recipe = await pool.query(
+            "SELECT id FROM recipes WHERE id = $1 AND is_published = TRUE",
+            [recipe_id]
+        );
+
+        if (recipe.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "Recipe not found"
+            });
+        }
+
         const result = await pool.query(
             `SELECT reviews.*, users.username, users.profile_image
              FROM reviews

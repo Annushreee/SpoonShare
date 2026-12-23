@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Recipe | SpoonShare</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <div id="recipe"><p class="muted">Loading recipe…</p></div>
+        <section id="reviews"></section>
+    </main>
+
+    <!-- The order matters: later files use functions from earlier ones -->
+    <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/recipe.js"></script>
+</body>
+</html>

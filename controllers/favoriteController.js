@@ -1,5 +1,6 @@
 const pool = require("../config/db");
 const { addImageUrls } = require("../utils/recipeImage");
+const { isValidId } = require("../utils/validateId");
 
 // Add recipe to favorites
 const addFavorite = async (req, res) => {
@@ -11,6 +12,13 @@ const addFavorite = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Recipe ID is required"
+            });
+        }
+
+        if (!isValidId(recipe_id)) {
+            return res.status(400).json({
+                success: false,
+                message: "recipe_id must be a positive whole number"
             });
         }
 

@@ -1,11 +1,12 @@
-# SpoonShare API
+# SpoonShare
 
-SpoonShare is a recipe management and sharing platform. This repository contains its REST API, built with Node.js, Express and PostgreSQL. Users can publish recipes, search and filter them, save favorites, organize them into collections, review recipes, and follow other cooks. Admins can manage users and recipes.
+SpoonShare is a recipe management and sharing platform. This repository contains its REST API, built with Node.js, Express and PostgreSQL, and a frontend in plain HTML, CSS and JavaScript. Users can publish recipes, search and filter them, save favorites, organize them into collections, review recipes, and follow other cooks. Admins can manage users and recipes.
 
 ## Contents
 
 - [Tech stack](#tech-stack)
 - [Setup](#setup)
+- [Frontend](#frontend)
 - [Using the API](#using-the-api)
 - [Endpoint summary](#endpoint-summary)
 - [Authentication](#authentication)
@@ -29,6 +30,7 @@ SpoonShare is a recipe management and sharing platform. This repository contains
 | Database | PostgreSQL |
 | Authentication | JSON Web Tokens (JWT), bcrypt for password hashing |
 | Image storage | AWS S3 (private bucket, signed links) |
+| Frontend | HTML, CSS and JavaScript, without a framework or build step |
 
 ## Setup
 
@@ -79,6 +81,8 @@ npm run db:setup
 npm run dev
 ```
 
+Then open `http://localhost:5000` in a browser.
+
 **5. Make yourself an admin (optional)**
 
 Register an account first, then run:
@@ -93,6 +97,36 @@ npm run make-admin your@email.com
 | `npm run dev` | Starts the server and restarts it when a file changes |
 | `npm run db:setup` | Creates missing tables and columns. Safe to run again; it keeps your data |
 | `npm run make-admin <email>` | Makes an existing user an admin |
+
+## Frontend
+
+The frontend is in the `public` folder. Express serves it from the same address as the API, so there is nothing extra to start or deploy.
+
+| Page | What it does | Main endpoints |
+| --- | --- | --- |
+| `index.html` | Browse, search and filter recipes | `GET /api/recipes` |
+| `register.html`, `login.html` | Sign up and log in | `POST /api/auth/register`, `POST /api/auth/login` |
+| `recipe.html?id=1` | One recipe, its reviews, follow the author, add to a collection | `GET /api/recipes/:id`, reviews, follow and collections |
+| `recipe-form.html` | Add a recipe, or edit one with `?id=1` | `POST /api/upload`, `POST` and `PUT /api/recipes` |
+| `profile.html` | My profile, or another user's with `?username=asha` | `/api/users`, `/api/follow` |
+| `saved.html` | Favorites and collections | `GET /api/favorites`, `/api/collections` |
+| `collection.html?id=1` | One collection | `/api/collections/:id` |
+| `feed.html` | Activity of the users I follow | `GET /api/feed` |
+| `admin.html` | Manage users and recipes (admins only) | `/api/admin` |
+
+Every page loads three scripts, in this order:
+
+1. `js/api.js` has the `api()` function, which sends every request and adds the login token.
+2. `js/common.js` has what pages share: the header, recipe cards, forms and messages.
+3. The page's own script, such as `js/recipe.js`.
+
+How it works:
+
+- **Loading a page:** the script calls the API with `fetch`, builds HTML from the JSON answer, and puts it in the page with `innerHTML`.
+- **Staying logged in:** login saves the token in `localStorage`. `api()` sends it in the `Authorization` header. When the API answers `401`, the token is deleted and the login page opens.
+- **Search and pages:** filters are kept in the URL, such as `index.html?search=rice&page=2`, so Back, refresh and shared links work.
+- **Uploading a photo:** the form sends the file to `/api/upload` first, then saves the returned `key` in the recipe as `image_key`.
+- **Security:** text written by users goes through `esc()` before it is put in HTML, so it can't run as code (XSS). Hiding the Admin link or an Edit button is only for convenience, because the API checks permissions on every request.
 
 ## Using the API
 
@@ -180,7 +214,7 @@ Any "Login" or "Admin" endpoint can return 401, or 403 if the account is banned 
 | Field | Type | Required | Notes |
 | --- | --- | --- | --- |
 | username | string | Yes | Unique, up to 50 characters |
-| email | string | Yes | Unique, up to 100 characters |
+| email | string | Yes | Valid email address, unique, up to 100 characters |
 | password | string | Yes | At least 8 characters |
 | full_name | string | No | Up to 100 characters |
 
@@ -214,7 +248,7 @@ Response `201`:
 
 When `REQUIRE_USER_APPROVAL=true`, the user's `status` is `pending` and no `token` is returned. An admin must approve the account before the user can log in.
 
-Errors: `400` missing field or short password, `409` email or username already exists.
+Errors: `400` missing field, invalid email or short password, `409` email or username already exists.
 
 ### Log in
 
@@ -390,7 +424,7 @@ Errors: `400` unknown dietary value, or `max_prep_time` is not a number.
 
 `GET /api/recipes/:id` (public)
 
-Returns `recipe`. Errors: `404` not found or hidden.
+Returns `recipe`. Errors: `400` invalid id, `404` not found or hidden.
 
 ### Create a recipe
 
@@ -404,8 +438,8 @@ Returns `recipe`. Errors: `404` not found or hidden.
 | description | string | No | |
 | category | string | No | Up to 100 characters |
 | cuisine | string | No | Up to 100 characters |
-| prep_time | integer | No | Minutes |
-| cook_time | integer | No | Minutes |
+| prep_time | integer | No | Minutes, 0 or more |
+| cook_time | integer | No | Minutes, 0 or more |
 | servings | integer | No | |
 | difficulty | string | No | `Easy`, `Medium` or `Hard`, written exactly like this |
 | dietary_preferences | array | No | Any of `vegetarian`, `vegan`, `gluten-free`, `dairy-free`, `nut-free` |
@@ -446,7 +480,7 @@ Accepts the same fields as create. Send only the ones to change. Send `"image_ke
 
 Response `200`: `message` and the updated `recipe`.
 
-Errors: `400` invalid value, `404` not found or not your recipe.
+Errors: `400` invalid id or value, `404` not found or not your recipe.
 
 ### Delete a recipe
 
@@ -454,7 +488,7 @@ Errors: `400` invalid value, `404` not found or not your recipe.
 
 Also deletes its reviews and removes it from everyone's favorites and collections.
 
-Response `200`: `message`. Errors: `404` not found or not your recipe.
+Response `200`: `message`. Errors: `400` invalid id, `404` not found or not your recipe.
 
 ## Favorites
 
@@ -483,7 +517,7 @@ Response `201`:
 }
 ```
 
-Errors: `400` missing `recipe_id`, `404` recipe not found, `409` already a favorite.
+Errors: `400` missing or invalid `recipe_id`, `404` recipe not found, `409` already a favorite.
 
 ### Get my favorites
 
@@ -497,7 +531,7 @@ Returns `count` and `favorites`, a list of recipes, most recently saved first.
 
 Also removes the recipe from all of your collections.
 
-Response `200`: `message`. Errors: `404` not in your favorites.
+Response `200`: `message`. Errors: `400` invalid id, `404` not in your favorites.
 
 ## Collections
 
@@ -632,13 +666,15 @@ Response `201`:
 }
 ```
 
-Errors: `400` invalid rating, `404` recipe not found, `409` you already reviewed this recipe.
+Errors: `400` invalid id or rating, `404` recipe not found, `409` you already reviewed this recipe.
 
 ### Get a recipe's reviews
 
 `GET /api/recipes/:recipe_id/reviews` (public)
 
-Returns `count` and `reviews`, newest first. Each review includes the reviewer's `username` and `profile_image`. A recipe that doesn't exist returns an empty list.
+Returns `count` and `reviews`, newest first. Each review includes the reviewer's `username` and `profile_image`.
+
+Errors: `400` invalid id, `404` recipe not found or hidden.
 
 ### Update a review
 
@@ -648,13 +684,13 @@ Returns `count` and `reviews`, newest first. Each review includes the reviewer's
 
 Response `200`: `message` and the updated `review`.
 
-Errors: `400` invalid rating, `404` not found or not your review.
+Errors: `400` invalid id or rating, `404` not found or not your review.
 
 ### Delete a review
 
 `DELETE /api/reviews/:id` (login, owner only)
 
-Response `200`: `message`. Errors: `404` not found or not your review.
+Response `200`: `message`. Errors: `400` invalid id, `404` not found or not your review.
 
 ## Follow
 
@@ -679,13 +715,13 @@ Response `201`:
 }
 ```
 
-Errors: `400` you cannot follow yourself, `404` user not found, `409` already following.
+Errors: `400` invalid id or following yourself, `404` user not found, `409` already following.
 
 ### Unfollow a user
 
 `DELETE /api/follow/:user_id` (login)
 
-Response `200`: `message`. Errors: `404` you are not following this user.
+Response `200`: `message`. Errors: `400` invalid id, `404` you are not following this user.
 
 ### Get my followers
 
@@ -816,7 +852,7 @@ Returns `page`, `limit`, `total`, `count` and `recipes`. Errors: `400` unknown s
 }
 ```
 
-A hidden recipe disappears from browsing, profiles, favorites, collections and feeds, but it isn't deleted. Send `true` to show it again.
+A hidden recipe disappears from browsing, profiles, favorites, collections and feeds, and its reviews can't be read, but it isn't deleted. Send `true` to show it again.
 
 Response `200`: `message` and the `recipe`.
 
@@ -836,7 +872,7 @@ These help to check that the server works.
 
 | Method | Endpoint | Access | Description |
 | --- | --- | --- | --- |
-| GET | `/` | Public | Welcome message |
+| GET | `/api` | Public | Welcome message |
 | GET | `/api/test-db` | Public | Checks the database connection |
 | GET | `/api/protected` | Login | Checks a token and returns the user's id and role |
 

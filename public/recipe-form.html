@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add recipe | SpoonShare</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main class="narrow">
+        <h1>Add a recipe</h1>
+        <div id="form-area">
+            <form id="recipe-form">
+                <label for="title">Title</label>
+                <input id="title" name="title" maxlength="150" required>
+
+                <label for="description">Description</label>
+                <textarea id="description" name="description" rows="2"></textarea>
+
+                <label for="ingredients">Ingredients</label>
+                <textarea id="ingredients" name="ingredients" rows="6" required></textarea>
+                <p class="hint">One ingredient per line</p>
+
+                <label for="instructions">Instructions</label>
+                <textarea id="instructions" name="instructions" rows="6" required></textarea>
+                <p class="hint">One step per line</p>
+
+                <div class="columns">
+                    <div>
+                        <label for="prep_time">Prep time (min)</label>
+                        <input id="prep_time" name="prep_time" type="number" min="0" max="999999" required>
+                    </div>
+                    <div>
+                        <label for="cook_time">Cook time (min)</label>
+                        <input id="cook_time" name="cook_time" type="number" min="0" max="999999" required>
+                    </div>
+                    <div>
+                        <label for="servings">Servings</label>
+                        <input id="servings" name="servings" type="number" min="1" max="999999" required>
+                    </div>
+                </div>
+                <div class="columns">
+                    <div>
+                        <label for="difficulty">Difficulty</label>
+                        <select id="difficulty" name="difficulty" required></select>
+                    </div>
+                    <div>
+                        <label for="category">Category</label>
+                        <input id="category" name="category" list="category-list" maxlength="100">
+                        <datalist id="category-list"></datalist>
+                    </div>
+                    <div>
+                        <label for="cuisine">Cuisine</label>
+                        <input id="cuisine" name="cuisine" maxlength="100">
+                    </div>
+                </div>
+
+                <fieldset>
+                    <legend>Dietary preferences</legend>
+                    <div id="diets" class="chips"></div>
+                </fieldset>
+
+                <label for="image">Photo</label>
+                <input id="image" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+                <p class="hint">JPEG, PNG or WebP, up to 5 MB</p>
+                <div id="preview"></div>
+                <button type="button" id="remove-image" class="link-button" hidden>Remove photo</button>
+
+                <p class="form-error" role="alert"></p>
+                <button type="submit" class="button">Save recipe</button>
+            </form>
+        </div>
+    </main>
+
+    <!-- The order matters: later files use functions from earlier ones -->
+    <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/recipe-form.js"></script>
+</body>
+</html>

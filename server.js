@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const cors = require('cors');
 require('dotenv').config();
 const pool = require('./config/db');
@@ -18,6 +19,8 @@ const app = express();
 //middleware
 app.use(cors());
 app.use(express.json());
+// Serve the frontend. Opening / returns public/index.html
+app.use(express.static(path.join(__dirname, "public")));
 app.use("/api/auth", authRoutes);
 app.use("/api/recipes", recipeRoutes); 
 app.use("/api/favorites", favoriteRoutes);
@@ -29,7 +32,7 @@ app.use("/api/upload", uploadRoutes);
 app.use("/api/collections", collectionRoutes);
 app.use("/api/admin", adminRoutes);
 
-app.get("/", (req, res) => {
+app.get("/api", (req, res) => {
     res.status(200).json({
         success: true,
         message: "Welcome to SpoonShare API"

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin | SpoonShare</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Admin dashboard</h1>
+        <nav class="tabs" aria-label="Admin">
+            <a id="tab-users" href="?tab=users">Users</a>
+            <a id="tab-recipes" href="?tab=recipes">Recipes</a>
+        </nav>
+        <form id="filters" class="inline-form" method="get" action="admin.html">
+            <input type="hidden" name="tab">
+            <input name="search" type="search" aria-label="Search" placeholder="Search">
+            <select name="status" aria-label="Status"><option value="">Any status</option></select>
+            <button type="submit" class="button secondary">Filter</button>
+        </form>
+        <div id="table"><p class="muted">Loading…</p></div>
+    </main>
+
+    <!-- The order matters: later files use functions from earlier ones -->
+    <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/admin.js"></script>
+</body>
+</html>

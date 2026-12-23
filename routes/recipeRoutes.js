@@ -2,6 +2,7 @@ const express = require("express");
 const router = express.Router();
 
 const authMiddleware = require("../middleware/authMiddleware");
+const { validateIdParam } = require("../utils/validateId");
 
 const {
     createRecipe,
@@ -10,6 +11,8 @@ const {
     updateRecipe,
     deleteRecipe    
 } = require("../controllers/recipeController");
+
+router.param("id", validateIdParam);
 
 router.get("/", getAllRecipes);
 router.get("/:id", getRecipeById);

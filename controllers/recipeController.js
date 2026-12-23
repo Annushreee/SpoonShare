@@ -11,7 +11,30 @@ const DIETARY_PREFERENCES = [
 ];
 
 // Checks shared by create and update. Returns an error message, or null if valid.
-const validateRecipeOptions = ({ difficulty, dietary_preferences, image_key }) => {
+const validateRecipe = (recipe) => {
+    const {
+        title, ingredients, instructions,
+        difficulty, dietary_preferences, image_key
+    } = recipe;
+
+    // undefined means "not sent", which is fine when updating
+    if (title !== undefined && (typeof title !== "string" || !title.trim())) {
+        return "Title cannot be empty";
+    }
+
+    if ((ingredients !== undefined && !Array.isArray(ingredients)) ||
+        (instructions !== undefined && !Array.isArray(instructions))) {
+        return "Ingredients and instructions must be arrays";
+    }
+
+    for (const field of ["prep_time", "cook_time", "servings"]) {
+        const value = recipe[field];
+
+        if (value != null && value !== "" && !/^\d{1,6}$/.test(String(value))) {
+            return `${field} must be a whole number`;
+        }
+    }
+
     if (difficulty && !DIFFICULTIES.includes(difficulty)) {
         return "Difficulty must be Easy, Medium or Hard";
     }
@@ -29,6 +52,9 @@ const validateRecipeOptions = ({ difficulty, dietary_preferences, image_key }) =
 
     return null;
 };
+
+// An empty form field counts as "no value"
+const emptyToNull = (value) => (value === "" ? null : value ?? null);
 
 const createRecipe = async (req, res) => {
     try {
@@ -56,14 +82,7 @@ const createRecipe = async (req, res) => {
             });
         }
 
-        if (!Array.isArray(ingredients) || !Array.isArray(instructions)) {
-            return res.status(400).json({
-                success: false,
-                message: "Ingredients and instructions must be arrays"
-            });
-        }
-
-        const validationError = validateRecipeOptions(req.body);
+        const validationError = validateRecipe(req.body);
         if (validationError) {
             return res.status(400).json({
                 success: false,
@@ -314,7 +333,7 @@ const updateRecipe = async (req, res) => {
             });
         }
 
-        const validationError = validateRecipeOptions(req.body);
+        const validationError = validateRecipe(req.body);
         if (validationError) {
             return res.status(400).json({
                 success: false,
@@ -348,9 +367,9 @@ const updateRecipe = async (req, res) => {
                 instructions !== undefined ? JSON.stringify(instructions) : null,
                 category ?? null,
                 cuisine ?? null,
-                prep_time ?? null,
-                cook_time ?? null,
-                servings ?? null,
+                emptyToNull(prep_time),
+                emptyToNull(cook_time),
+                emptyToNull(servings),
                 difficulty || null,
                 image_url ?? null,
                 image_key !== undefined, // null removes the image

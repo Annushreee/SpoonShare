@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SpoonShare | Discover. Cook. Share.</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Discover. Cook. Share.</h1>
+
+        <form id="filters" class="filters" method="get" action="index.html">
+            <div class="search-row">
+                <input name="search" type="search" aria-label="Search recipes"
+                    placeholder="Search by recipe or ingredient">
+                <button type="submit" class="button">Search</button>
+            </div>
+            <div class="columns">
+                <div>
+                    <label for="category">Category</label>
+                    <select id="category" name="category"><option value="">Any</option></select>
+                </div>
+                <div>
+                    <label for="cuisine">Cuisine</label>
+                    <input id="cuisine" name="cuisine" placeholder="Any">
+                </div>
+                <div>
+                    <label for="difficulty">Difficulty</label>
+                    <select id="difficulty" name="difficulty">
+                        <option value="">Any</option>
+                        <option>Easy</option>
+                        <option>Medium</option>
+                        <option>Hard</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="max_prep_time">Prep time</label>
+                    <select id="max_prep_time" name="max_prep_time">
+                        <option value="">Any</option>
+                        <option value="15">Up to 15 min</option>
+                        <option value="30">Up to 30 min</option>
+                        <option value="60">Up to 1 hour</option>
+                    </select>
+                </div>
+            </div>
+            <fieldset>
+                <legend>Dietary preferences</legend>
+                <div id="diets" class="chips"></div>
+            </fieldset>
+            <div class="actions">
+                <button type="submit" class="button secondary">Apply filters</button>
+                <a href="index.html">Clear all</a>
+            </div>
+        </form>
+
+        <div id="results"><p class="muted">Loading recipes…</p></div>
+    </main>
+
+    <!-- The order matters: later files use functions from earlier ones -->
+    <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/index.js"></script>
+</body>
+</html>

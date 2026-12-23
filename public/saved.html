@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Saved | SpoonShare</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <main>
+        <h1>Saved recipes</h1>
+
+        <h2>Collections</h2>
+        <form id="collection-form" class="inline-form">
+            <label for="name">New collection</label>
+            <input id="name" name="name" maxlength="100" placeholder="Desserts" required>
+            <button type="submit" class="button secondary">Create</button>
+        </form>
+        <div id="collections"><p class="muted">Loading collections…</p></div>
+
+        <h2>Favorites</h2>
+        <div id="favorites"><p class="muted">Loading favorites…</p></div>
+    </main>
+
+    <!-- The order matters: later files use functions from earlier ones -->
+    <script src="js/api.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/saved.js"></script>
+</body>
+</html>

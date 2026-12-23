@@ -3,6 +3,10 @@ const pool = require("../config/db");
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 
+// Simple check: something@something.something, without spaces
+const isValidEmail = (email) =>
+    typeof email === "string" && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
 const registerUser = async (req, res) => {
     try {
         const { username, email, password, full_name } = req.body;
@@ -12,6 +16,13 @@ const registerUser = async (req, res) => {
             return res.status(400).json({
                 success: false,
                 message: "Username, email and password are required"
+            });
+        }
+
+        if (!isValidEmail(email)) {
+            return res.status(400).json({
+                success: false,
+                message: "Enter a valid email address"
             });
         }
 
