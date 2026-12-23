@@ -12,6 +12,9 @@ $("#diets").innerHTML = DIETS.map((diet) => `
     <label class="chip"><input type="checkbox" name="dietary" value="${diet}">${diet}</label>
 `).join("");
 
+// The big picture is only for the start page, not for search results
+$("#hero").hidden = location.search !== "";
+
 // Show the filters from the URL in the form
 for (const name of ["search", "category", "cuisine", "difficulty", "max_prep_time"]) {
     form.elements[name].value = params.get(name) || "";

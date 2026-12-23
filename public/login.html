@@ -5,26 +5,39 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Log in | SpoonShare</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Oswald:wght@600&display=swap">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-    <main class="narrow">
-        <h1>Log in</h1>
-        <form id="login-form">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" required>
-            <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-            <p class="form-error" role="alert"></p>
-            <button type="submit" class="button">Log in</button>
-        </form>
-        <p class="actions">New here? <a href="register.html">Create an account</a></p>
+    <main class="auth">
+        <div class="auth-art">
+            <div class="dishes" aria-hidden="true">
+                <img class="brush" src="images/brush.svg" alt="">
+                <img class="dish" src="images/noodles.webp" alt="">
+                <img class="dish" src="images/pasta.webp" alt="">
+                <img class="dish" src="images/fried-rice.webp" alt="">
+                <img class="dish" src="images/chilli-chicken.webp" alt="">
+            </div>
+            <p>Welcome back. <em>What’s cooking?</em></p>
+        </div>
+        <div class="auth-form">
+            <h1>Log in</h1>
+            <form id="login-form">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" autocomplete="email" required>
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="current-password" required>
+                <p class="form-error" role="alert"></p>
+                <button type="submit" class="button">Log in</button>
+            </form>
+            <p class="actions">New here? <a href="register.html">Create an account</a></p>
+        </div>
     </main>
 
     <!-- The order matters: later files use functions from earlier ones -->
     <script src="js/api.js"></script>
     <script src="js/common.js"></script>
     <script src="js/login.js"></script>
+    <script src="js/dishes.js"></script>
 </body>
 </html>

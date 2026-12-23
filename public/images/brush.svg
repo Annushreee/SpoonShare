@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 460">
+  <style>
+    path { fill: none; stroke: #ffccd5; stroke-linecap: round; stroke-dasharray: 1; animation: paint .7s ease-out both; }
+    path:nth-of-type(2) { animation-delay: .15s; }
+    path:nth-of-type(3) { animation-delay: .3s; }
+    path:nth-of-type(4) { animation-delay: .45s; }
+    path:nth-of-type(5) { animation-delay: .6s; }
+    @keyframes paint { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    @media (prefers-reduced-motion: reduce) { path { animation: none; } }
+  </style>
+  <path pathLength="1" stroke-width="34" d="M110 95 Q300 50 470 40"/>
+  <path pathLength="1" stroke-width="62" d="M545 105 Q320 120 60 165"/>
+  <path pathLength="1" stroke-width="78" d="M50 235 Q300 190 555 195"/>
+  <path pathLength="1" stroke-width="66" d="M550 285 Q330 290 85 320"/>
+  <path pathLength="1" stroke-width="40" d="M150 395 Q320 370 510 365"/>
+</svg>

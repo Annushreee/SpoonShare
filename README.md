@@ -126,7 +126,19 @@ How it works:
 - **Staying logged in:** login saves the token in `localStorage`. `api()` sends it in the `Authorization` header. When the API answers `401`, the token is deleted and the login page opens.
 - **Search and pages:** filters are kept in the URL, such as `index.html?search=rice&page=2`, so Back, refresh and shared links work.
 - **Uploading a photo:** the form sends the file to `/api/upload` first, then saves the returned `key` in the recipe as `image_key`.
+- **Animated plates:** `js/dishes.js` changes each plate's `data-place` every 3.5 seconds, and a CSS `transition` rolls it to the new place. Animations are off for people who turn them off in their system settings.
 - **Security:** text written by users goes through `esc()` before it is put in HTML, so it can't run as code (XSS). Hiding the Admin link or an Edit button is only for convenience, because the API checks permissions on every request.
+
+### Photo credits
+
+The plate photos in `public/images` are cropped from photos on Unsplash, used under the [Unsplash License](https://unsplash.com/license).
+
+| File | Photographer |
+| --- | --- |
+| `noodles.webp` | [Kirill Tonkikh](https://unsplash.com/photos/NFQi_2HUNRI) |
+| `chilli-chicken.webp` | [Zayed Ahmed Zadu](https://unsplash.com/photos/ZK8kPP8I4rY) |
+| `fried-rice.webp` | [Zayed Ahmed Zadu](https://unsplash.com/photos/K9OEnvrlGUQ) |
+| `pasta.webp` | [Ionut Vlad](https://unsplash.com/photos/3yhkCoP0plE) |
 
 ## Using the API
 

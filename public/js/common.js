@@ -51,7 +51,7 @@ const avatar = (username, image) =>
 const recipeImage = (recipe) =>
     isWebLink(recipe.image_url)
         ? `<img src="${esc(recipe.image_url)}" alt="" loading="lazy">`
-        : `<span class="no-image" aria-hidden="true">🍲</span>`;
+        : `<span class="no-image"></span>`;
 
 // Image links stop working after 1 hour. Show the placeholder if one fails.
 document.addEventListener("error", (event) => {
@@ -59,7 +59,7 @@ document.addEventListener("error", (event) => {
 
     const placeholder = document.createElement("span");
     placeholder.className = event.target.className || "no-image";
-    placeholder.textContent = "🍲";
+    if (placeholder.className === "avatar") placeholder.textContent = "🍲";
     placeholder.setAttribute("aria-hidden", "true");
     event.target.replaceWith(placeholder);
 }, true);
@@ -235,7 +235,7 @@ const renderHeader = () => {
 
     document.body.insertAdjacentHTML("afterbegin", `
         <header class="site-header">
-            <a class="logo" href="index.html">SpoonShare</a>
+            <a class="logo" href="index.html">Spoon<span>Share</span></a>
             <nav aria-label="Main">${links}</nav>
         </header>`);
     document.body.insertAdjacentHTML("beforeend",

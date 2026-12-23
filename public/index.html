@@ -5,12 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>SpoonShare | Discover. Cook. Share.</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥄</text></svg>">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Oswald:wght@600&display=swap">
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
     <main>
-        <h1>Discover. Cook. Share.</h1>
+        <section id="hero" class="hero">
+            <div>
+                <h1>Discover. Cook. <em>Share.</em></h1>
+                <p>Find your next favorite dish, save it for later, and share the recipes you love.</p>
+                <div class="actions">
+                    <a class="button" href="#filters">Explore recipes</a>
+                    <a class="button secondary" href="recipe-form.html">Share a recipe</a>
+                </div>
+            </div>
+            <div class="dishes" aria-hidden="true">
+                <img class="brush" src="images/brush.svg" alt="">
+                <img class="dish" src="images/chilli-chicken.webp" alt="">
+                <img class="dish" src="images/noodles.webp" alt="">
+                <img class="dish" src="images/pasta.webp" alt="">
+                <img class="dish" src="images/fried-rice.webp" alt="">
+            </div>
+        </section>
 
         <form id="filters" class="filters" method="get" action="index.html">
             <div class="search-row">
@@ -63,5 +79,6 @@
     <script src="js/api.js"></script>
     <script src="js/common.js"></script>
     <script src="js/index.js"></script>
+    <script src="js/dishes.js"></script>
 </body>
 </html>
