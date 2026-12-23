@@ -1,4 +1,34 @@
 const pool = require("../config/db");
+const {
+    isValidImageKey,
+    addImageUrl,
+    addImageUrls
+} = require("../utils/recipeImage");
+
+const DIFFICULTIES = ["Easy", "Medium", "Hard"];
+const DIETARY_PREFERENCES = [
+    "vegetarian", "vegan", "gluten-free", "dairy-free", "nut-free"
+];
+
+// Checks shared by create and update. Returns an error message, or null if valid.
+const validateRecipeOptions = ({ difficulty, dietary_preferences, image_key }) => {
+    if (difficulty && !DIFFICULTIES.includes(difficulty)) {
+        return "Difficulty must be Easy, Medium or Hard";
+    }
+
+    if (dietary_preferences != null && (
+        !Array.isArray(dietary_preferences) ||
+        !dietary_preferences.every((diet) => DIETARY_PREFERENCES.includes(diet))
+    )) {
+        return `Dietary preferences must be an array of: ${DIETARY_PREFERENCES.join(", ")}`;
+    }
+
+    if (image_key != null && !isValidImageKey(image_key)) {
+        return "image_key must be the key returned by the upload API";
+    }
+
+    return null;
+};
 
 const createRecipe = async (req, res) => {
     try {
@@ -13,7 +43,9 @@ const createRecipe = async (req, res) => {
             cook_time,
             servings,
             difficulty,
-            image_url
+            image_url,
+            image_key,
+            dietary_preferences
         } = req.body;
 
         // Validate required fields
@@ -31,16 +63,25 @@ const createRecipe = async (req, res) => {
             });
         }
 
+        const validationError = validateRecipeOptions(req.body);
+        if (validationError) {
+            return res.status(400).json({
+                success: false,
+                message: validationError
+            });
+        }
+
         // Insert recipe into database
         const result = await pool.query(
             `INSERT INTO recipes (
                 user_id, title, description, ingredients,
                 instructions, category, cuisine, prep_time,
-                cook_time, servings, difficulty, image_url
+                cook_time, servings, difficulty, image_url,
+                image_key, dietary_preferences
             )
             VALUES (
                 $1, $2, $3, $4, $5, $6,
-                $7, $8, $9, $10, $11, $12
+                $7, $8, $9, $10, $11, $12, $13, $14
             )
             RETURNING *`,
             [
@@ -55,14 +96,16 @@ const createRecipe = async (req, res) => {
                 cook_time || null,
                 servings || null,
                 difficulty || null,
-                image_url || null
+                image_url || null,
+                image_key || null,
+                dietary_preferences || []
             ]
         );
 
         res.status(201).json({
             success: true,
             message: "Recipe created successfully",
-            recipe: result.rows[0]
+            recipe: await addImageUrl(result.rows[0])
         });
 
     } catch (error) {
@@ -82,11 +125,32 @@ const getAllRecipes = async (req, res) => {
             category,
             cuisine,
             difficulty,
-            page = 1,
-            limit = 10
+            dietary,
+            max_prep_time
         } = req.query;
 
-        const offset = (Number(page) - 1) * Number(limit);
+        const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+        const limit = Math.min(50, Math.max(1, Math.floor(Number(req.query.limit)) || 10));
+        const offset = (page - 1) * limit;
+
+        // "vegan,gluten-free" becomes ["vegan", "gluten-free"]
+        const diets = dietary
+            ? String(dietary).toLowerCase().split(",").map((diet) => diet.trim())
+            : [];
+
+        if (!diets.every((diet) => DIETARY_PREFERENCES.includes(diet))) {
+            return res.status(400).json({
+                success: false,
+                message: `Dietary must be one or more of: ${DIETARY_PREFERENCES.join(", ")}`
+            });
+        }
+
+        if (max_prep_time !== undefined && !/^\d{1,6}$/.test(max_prep_time)) {
+            return res.status(400).json({
+                success: false,
+                message: "max_prep_time must be a number of minutes"
+            });
+        }
 
         let query = `
             SELECT
@@ -102,43 +166,71 @@ const getAllRecipes = async (req, res) => {
         let index = 1;
 
         if (search) {
-            query += ` AND recipes.title ILIKE $${index}`;
-            values.push(`%${search}%`);
-            index++;
+            // Every word must appear somewhere in the recipe, in any order
+            for (const word of String(search).trim().split(/\s+/)) {
+                query += ` AND (
+                    recipes.title ILIKE $${index}
+                    OR recipes.description ILIKE $${index}
+                    OR recipes.category ILIKE $${index}
+                    OR recipes.cuisine ILIKE $${index}
+                    OR EXISTS (
+                        SELECT 1
+                        FROM jsonb_path_query(recipes.ingredients, 'strict $.**') AS item
+                        WHERE jsonb_typeof(item) = 'string'
+                          AND item #>> '{}' ILIKE $${index}
+                    )
+                )`;
+                // Escape % and _ because they are wildcards in ILIKE
+                values.push(`%${word.replace(/[\\%_]/g, "\\$&")}%`);
+                index++;
+            }
         }
 
         if (category) {
-            query += ` AND recipes.category = $${index}`;
+            query += ` AND LOWER(recipes.category) = LOWER($${index})`;
             values.push(category);
             index++;
         }
 
         if (cuisine) {
-            query += ` AND recipes.cuisine = $${index}`;
+            query += ` AND LOWER(recipes.cuisine) = LOWER($${index})`;
             values.push(cuisine);
             index++;
         }
 
         if (difficulty) {
-            query += ` AND recipes.difficulty = $${index}`;
+            query += ` AND LOWER(recipes.difficulty) = LOWER($${index})`;
             values.push(difficulty);
             index++;
         }
 
-        query += ` ORDER BY recipes.created_at DESC`;
+        for (const diet of diets) {
+            // Vegan recipes are vegetarian too. && means "has any of these".
+            query += ` AND recipes.dietary_preferences && $${index}::text[]`;
+            values.push(diet === "vegetarian" ? ["vegetarian", "vegan"] : [diet]);
+            index++;
+        }
+
+        if (max_prep_time !== undefined) {
+            query += ` AND recipes.prep_time <= $${index}`;
+            values.push(Number(max_prep_time));
+            index++;
+        }
+
+        query += ` ORDER BY recipes.created_at DESC, recipes.id DESC`;
 
         query += ` LIMIT $${index} OFFSET $${index + 1}`;
 
-        values.push(Number(limit), offset);
+        values.push(limit, offset);
 
         const result = await pool.query(query, values);
 
         res.status(200).json({
             success: true,
-            page: Number(page),
-            limit: Number(limit),
+            page,
+            limit,
             count: result.rows.length,
-            recipes: result.rows
+            recipes: await addImageUrls(result.rows)
         });
 
     } catch (error) {
@@ -176,7 +268,7 @@ const getRecipeById = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            recipe: result.rows[0]
+            recipe: await addImageUrl(result.rows[0])
         });
 
     } catch (error) {
@@ -204,7 +296,9 @@ const updateRecipe = async (req, res) => {
             cook_time,
             servings,
             difficulty,
-            image_url
+            image_url,
+            image_key,
+            dietary_preferences
         } = req.body;
 
         // Check if recipe exists and belongs to logged-in user
@@ -220,14 +314,11 @@ const updateRecipe = async (req, res) => {
             });
         }
 
-        // Validate difficulty
-        if (
-            difficulty !== undefined &&
-            !["Easy", "Medium", "Hard"].includes(difficulty)
-        ) {
+        const validationError = validateRecipeOptions(req.body);
+        if (validationError) {
             return res.status(400).json({
                 success: false,
-                message: "Difficulty must be Easy, Medium or Hard"
+                message: validationError
             });
         }
 
@@ -245,8 +336,10 @@ const updateRecipe = async (req, res) => {
                 servings = COALESCE($9, servings),
                 difficulty = COALESCE($10, difficulty),
                 image_url = COALESCE($11, image_url),
+                image_key = CASE WHEN $12 THEN $13 ELSE image_key END,
+                dietary_preferences = COALESCE($14::text[], dietary_preferences),
                 updated_at = CURRENT_TIMESTAMP
-            WHERE id = $12 AND user_id = $13
+            WHERE id = $15 AND user_id = $16
             RETURNING *`,
             [
                 title ?? null,
@@ -258,8 +351,11 @@ const updateRecipe = async (req, res) => {
                 prep_time ?? null,
                 cook_time ?? null,
                 servings ?? null,
-                difficulty ?? null,
+                difficulty || null,
                 image_url ?? null,
+                image_key !== undefined, // null removes the image
+                image_key ?? null,
+                dietary_preferences ?? null,
                 id,
                 req.user.id
             ]
@@ -268,7 +364,7 @@ const updateRecipe = async (req, res) => {
         res.status(200).json({
             success: true,
             message: "Recipe updated successfully",
-            recipe: result.rows[0]
+            recipe: await addImageUrl(result.rows[0])
         });
 
     } catch (error) {

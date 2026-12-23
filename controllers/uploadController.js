@@ -1,8 +1,15 @@
 const { PutObjectCommand } = require("@aws-sdk/client-s3");
-const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 const crypto = require("crypto");
 
 const s3 = require("../config/s3");
+const { getImageViewUrl } = require("../utils/recipeImage");
+
+// The file type decides the extension, not the name the user gave the file
+const EXTENSIONS = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp"
+};
 
 // Upload image to AWS S3
 const uploadImage = async (req, res) => {
@@ -14,7 +21,7 @@ const uploadImage = async (req, res) => {
             });
         }
 
-        const fileExtension = req.file.originalname.split(".").pop().toLowerCase();
+        const fileExtension = EXTENSIONS[req.file.mimetype];
 
         const fileName = `recipes/${crypto.randomUUID()}.${fileExtension}`;
 
@@ -27,19 +34,16 @@ const uploadImage = async (req, res) => {
 
         await s3.send(command);
 
-        // Generate temporary signed URL (valid for 1 hour)
-        const signedUrl = await getSignedUrl(
-            s3,
-            command,
-            { expiresIn: 3600 }
-        );
+        // Temporary link for viewing the image (valid for 1 hour).
+        // To link the image to a recipe, send the key as image_key.
+        const viewUrl = await getImageViewUrl(fileName);
 
         res.status(201).json({
             success: true,
             message: "Image uploaded successfully",
             image: {
                 key: fileName,
-                url: signedUrl
+                url: viewUrl
             }
         });
 

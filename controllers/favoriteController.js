@@ -1,4 +1,5 @@
 const pool = require("../config/db");
+const { addImageUrls } = require("../utils/recipeImage");
 
 // Add recipe to favorites
 const addFavorite = async (req, res) => {
@@ -64,7 +65,7 @@ const getFavorites = async (req, res) => {
              FROM favorites
              JOIN recipes ON favorites.recipe_id = recipes.id
              JOIN users ON recipes.user_id = users.id
-             WHERE favorites.user_id = $1
+             WHERE favorites.user_id = $1 AND recipes.is_published = TRUE
              ORDER BY favorites.created_at DESC`,
             [req.user.id]
         );
@@ -72,7 +73,7 @@ const getFavorites = async (req, res) => {
         res.status(200).json({
             success: true,
             count: result.rows.length,
-            favorites: result.rows
+            favorites: await addImageUrls(result.rows)
         });
 
     } catch (error) {
@@ -85,13 +86,20 @@ const getFavorites = async (req, res) => {
     }
 };
 
-// Remove recipe from favorites
+// Remove recipe from favorites, and from the user's collections
 const removeFavorite = async (req, res) => {
     try {
         const { recipe_id } = req.params;
 
         const result = await pool.query(
-            `DELETE FROM favorites
+            `WITH removed_from_collections AS (
+                DELETE FROM collection_recipes
+                USING collections
+                WHERE collection_recipes.collection_id = collections.id
+                  AND collections.user_id = $1
+                  AND collection_recipes.recipe_id = $2
+             )
+             DELETE FROM favorites
              WHERE user_id = $1 AND recipe_id = $2
              RETURNING *`,
             [req.user.id, recipe_id]

@@ -39,15 +39,28 @@ const registerUser = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         // 4. Insert user into database
+        // With REQUIRE_USER_APPROVAL=true in .env, an admin must approve new users
+        const status = process.env.REQUIRE_USER_APPROVAL === "true"
+            ? "pending"
+            : "active";
+
         const result = await pool.query(
             `INSERT INTO users
-            (username, email, password_hash, full_name)
-            VALUES ($1, $2, $3, $4)
-            RETURNING id, username, email, full_name, role, created_at`,
-            [username, email, hashedPassword, full_name || null]
+            (username, email, password_hash, full_name, status)
+            VALUES ($1, $2, $3, $4, $5)
+            RETURNING id, username, email, full_name, role, status, created_at`,
+            [username, email, hashedPassword, full_name || null, status]
         );
 
         const user = result.rows[0];
+
+        if (user.status === "pending") {
+            return res.status(201).json({
+                success: true,
+                message: "Registered. An admin must approve your account before you can log in.",
+                user
+            });
+        }
 
         // 5. Generate JWT token
         const token = jwt.sign(
@@ -108,6 +121,16 @@ const loginUser = async (req, res) => {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password"
+            });
+        }
+
+        // Checked after the password, so only the owner learns the status
+        if (user.status === "banned" || user.status === "pending") {
+            return res.status(403).json({
+                success: false,
+                message: user.status === "banned"
+                    ? "Your account has been banned"
+                    : "Your account is waiting for admin approval"
             });
         }
 

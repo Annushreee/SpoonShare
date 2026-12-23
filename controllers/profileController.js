@@ -1,4 +1,32 @@
 const pool = require("../config/db");
+const { addImageUrls } = require("../utils/recipeImage");
+
+// Recipes a user has contributed
+const findRecipesByUser = async (userId) => {
+    const result = await pool.query(
+        `SELECT * FROM recipes
+         WHERE user_id = $1 AND is_published = TRUE
+         ORDER BY created_at DESC`,
+        [userId]
+    );
+
+    return addImageUrls(result.rows);
+};
+
+// Recipes a user has saved as favorites
+const findFavoritesByUser = async (userId) => {
+    const result = await pool.query(
+        `SELECT recipes.*, users.username
+         FROM favorites
+         JOIN recipes ON favorites.recipe_id = recipes.id
+         JOIN users ON recipes.user_id = users.id
+         WHERE favorites.user_id = $1 AND recipes.is_published = TRUE
+         ORDER BY favorites.created_at DESC`,
+        [userId]
+    );
+
+    return addImageUrls(result.rows);
+};
 
 // 1. Get logged-in user's profile
 const getMyProfile = async (req, res) => {
@@ -18,9 +46,17 @@ const getMyProfile = async (req, res) => {
             });
         }
 
+        const recipes = await findRecipesByUser(req.user.id);
+        const favorites = await findFavoritesByUser(req.user.id);
+
         res.status(200).json({
             success: true,
-            profile: result.rows[0]
+            profile: {
+                ...result.rows[0],
+                recipe_count: recipes.length,
+                recipes,
+                favorites
+            }
         });
 
     } catch (error) {
@@ -130,20 +166,9 @@ const getUserProfile = async (req, res) => {
         const { username } = req.params;
 
         const result = await pool.query(
-            `SELECT
-                users.id,
-                users.username,
-                users.full_name,
-                users.profile_image,
-                users.bio,
-                users.created_at,
-                COUNT(recipes.id)::INTEGER AS recipe_count
+            `SELECT id, username, full_name, profile_image, bio, created_at
              FROM users
-             LEFT JOIN recipes
-                ON users.id = recipes.user_id
-                AND recipes.is_published = TRUE
-             WHERE users.username = $1
-             GROUP BY users.id`,
+             WHERE username = $1`,
             [username]
         );
 
@@ -154,9 +179,15 @@ const getUserProfile = async (req, res) => {
             });
         }
 
+        const recipes = await findRecipesByUser(result.rows[0].id);
+
         res.status(200).json({
             success: true,
-            profile: result.rows[0]
+            profile: {
+                ...result.rows[0],
+                recipe_count: recipes.length,
+                recipes
+            }
         });
 
     } catch (error) {
@@ -170,8 +201,61 @@ const getUserProfile = async (req, res) => {
 };
 
 
+// 4. Get the favorite recipes of a user I follow
+const getUserFavorites = async (req, res) => {
+    try {
+        const { username } = req.params;
+
+        const result = await pool.query(
+            `SELECT
+                users.id,
+                EXISTS (
+                    SELECT 1 FROM follows
+                    WHERE follower_id = $2 AND following_id = users.id
+                ) AS is_following
+             FROM users
+             WHERE users.username = $1`,
+            [username, req.user.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const user = result.rows[0];
+
+        if (!user.is_following && user.id !== req.user.id) {
+            return res.status(403).json({
+                success: false,
+                message: "Follow this user to see their favorite recipes"
+            });
+        }
+
+        const favorites = await findFavoritesByUser(user.id);
+
+        res.status(200).json({
+            success: true,
+            count: favorites.length,
+            favorites
+        });
+
+    } catch (error) {
+        console.error("Get user favorites error:", error);
+
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
+
+
 module.exports = {
     getMyProfile,
     updateMyProfile,
-    getUserProfile
+    getUserProfile,
+    getUserFavorites
 };

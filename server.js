@@ -11,6 +11,8 @@ const profileRoutes = require("./routes/profileRoutes");
 const followRoutes = require("./routes/followRoutes");
 const feedRoutes = require("./routes/feedRoutes");
 const uploadRoutes = require("./routes/uploadRoutes");
+const collectionRoutes = require("./routes/collectionRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const app = express();
 
 //middleware
@@ -24,12 +26,14 @@ app.use("/api/users", profileRoutes);
 app.use("/api/follow", followRoutes);
 app.use("/api/feed", feedRoutes);
 app.use("/api/upload", uploadRoutes);   
+app.use("/api/collections", collectionRoutes);
+app.use("/api/admin", adminRoutes);
 
 app.get("/", (req, res) => {
     res.status(200).json({
         success: true,
         message: "Welcome to SpoonShare API"
-    });s
+    });
 });
 
 app.get("/api/test-db", async(req, res)=>{
@@ -59,6 +63,19 @@ app.get("/api/protected", authMiddleware, (req, res) => {
     });
 });
 
+
+// Return upload and invalid JSON errors as JSON instead of an HTML page
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+
+    const status = err.name === "MulterError" ? 400 : err.status || 500;
+    if (status >= 500) console.error("Unexpected error:", err);
+
+    res.status(status).json({
+        success: false,
+        message: status >= 500 ? "Internal server error" : err.message
+    });
+});
 
 const PORT = process.env.PORT || 5000;
 
