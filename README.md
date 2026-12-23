@@ -1,10 +1,13 @@
 # SpoonShare
 
+**Live site:** http://13.233.152.14
+
 SpoonShare is a recipe management and sharing platform. This repository contains its REST API, built with Node.js, Express and PostgreSQL, and a frontend in plain HTML, CSS and JavaScript. Users can publish recipes, search and filter them, save favorites, organize them into collections, review recipes, and follow other cooks. Admins can manage users and recipes.
 
 ## Contents
 
 - [Tech stack](#tech-stack)
+- [Deployment](#deployment)
 - [Setup](#setup)
 - [Frontend](#frontend)
 - [Using the API](#using-the-api)
@@ -31,6 +34,18 @@ SpoonShare is a recipe management and sharing platform. This repository contains
 | Authentication | JSON Web Tokens (JWT), bcrypt for password hashing |
 | Image storage | AWS S3 (private bucket, signed links) |
 | Frontend | HTML, CSS and JavaScript, without a framework or build step |
+
+## Deployment
+
+The live site runs on AWS in the Mumbai region (`ap-south-1`):
+
+- **Server:** an EC2 instance with Amazon Linux runs the Node.js app, which serves both the API and the frontend.
+- **Database:** PostgreSQL runs on the same EC2 instance.
+- **Process manager:** PM2 keeps the app running in the background.
+- **Web server:** Nginx receives requests on port 80 and passes them to the app.
+- **Images:** recipe images are stored in a private S3 bucket.
+
+The site uses HTTP, so please don't sign up with a password you use elsewhere.
 
 ## Setup
 
